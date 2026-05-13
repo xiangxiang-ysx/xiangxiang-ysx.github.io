@@ -15,10 +15,10 @@
         body {
             font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             background: #f8f8f8;
-            padding-bottom: 70px; /* 为底部tab留出空间 */
+            padding-bottom: 70px;
         }
 
-        /* 顶部搜索栏 */
+        /* 顶部搜索栏（仅在首页显示，分类页隐藏） */
         .search-bar {
             background: white;
             padding: 12px 16px;
@@ -37,9 +37,6 @@
             color: #999;
             font-size: 14px;
         }
-        .search-input span {
-            color: #666;
-        }
         .search-input input {
             flex: 1;
             border: none;
@@ -51,7 +48,6 @@
         /* 页面容器 */
         .page {
             display: none;
-            padding: 16px;
             animation: fadeIn 0.2s;
         }
         .page.active {
@@ -62,11 +58,12 @@
             to { opacity: 1; transform: translateY(0);}
         }
 
-        /* 商品卡片网格 (两列) */
+        /* 首页商品网格 */
         .product-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
             gap: 12px;
+            padding: 16px;
         }
         .product-card {
             background: white;
@@ -86,7 +83,7 @@
             background: #eee;
         }
         .card-info {
-            padding: 10px 10px 14px;
+            padding: 10px;
         }
         .product-name {
             font-weight: 600;
@@ -102,13 +99,13 @@
             font-size: 16px;
             font-weight: 700;
             color: #e4393c;
-            margin: 6px 0 4px;
+            margin: 4px 0;
         }
         .activity-badge {
             font-size: 11px;
             background: #fff0e0;
             color: #e67e22;
-            padding: 4px 8px;
+            padding: 4px 6px;
             border-radius: 20px;
             display: inline-block;
             margin-top: 6px;
@@ -118,35 +115,54 @@
             text-overflow: ellipsis;
         }
 
-        /* 商品分类页面 - 网格图标 */
-        .category-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 20px 12px;
-            margin-top: 8px;
+        /* ========= 分类页面 - 侧边栏布局 ========= */
+        .category-layout {
+            display: flex;
+            height: calc(100vh - 70px); /* 减去底部导航高度 */
+            background: #fff;
+        }
+        /* 左侧分类栏 */
+        .category-sidebar {
+            width: 110px;
+            background: #f5f5f5;
+            overflow-y: auto;
+            flex-shrink: 0;
         }
         .category-item {
+            padding: 16px 12px;
+            font-size: 14px;
             text-align: center;
-            cursor: pointer;
-        }
-        .category-icon {
-            background: white;
-            border-radius: 50%;
-            width: 60px;
-            height: 60px;
-            margin: 0 auto 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 28px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-        }
-        .category-name {
-            font-size: 12px;
+            border-bottom: 1px solid #eee;
             color: #333;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .category-item.active {
+            background: white;
+            color: #0077cc;
+            font-weight: 600;
+            border-left: 3px solid #0077cc;
+        }
+        /* 右侧商品区 */
+        .category-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            background: white;
+        }
+        .category-products {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+        .empty-tip {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 14px;
         }
 
-        /* 购物车/我的静态页 */
+        /* 购物车/我的占位页 */
         .placeholder-page {
             text-align: center;
             padding: 80px 20px;
@@ -243,17 +259,12 @@
             margin-top: 20px;
             cursor: pointer;
         }
-        .empty-tip {
-            text-align: center;
-            padding: 40px;
-            color: #999;
-        }
     </style>
 </head>
 <body>
 
-    <!-- 顶部搜索栏（所有页面共用，但只对首页生效） -->
-    <div class="search-bar">
+    <!-- 顶部搜索栏（仅首页显示，分类页面会自己隐藏） -->
+    <div class="search-bar" id="searchBar">
         <div class="search-input">
             <span>🔍</span>
             <input type="text" id="searchInput" placeholder="搜索商品...">
@@ -265,9 +276,14 @@
         <div id="productGrid" class="product-grid"></div>
     </div>
 
-    <!-- 商品分类页 -->
+    <!-- 商品分类页（侧边栏模式） -->
     <div id="categoryPage" class="page">
-        <div class="category-grid" id="categoryGrid"></div>
+        <div class="category-layout">
+            <div class="category-sidebar" id="categorySidebar"></div>
+            <div class="category-content" id="categoryContent">
+                <div class="category-products" id="categoryProducts"></div>
+            </div>
+        </div>
     </div>
 
     <!-- 购物车页（静态提醒） -->
@@ -330,28 +346,17 @@
             { id:3, name:"滚筒洗衣机", category:"洗衣机", price_dealer:1890, price_customer:2799, activity:"以旧换新", image:"https://picsum.photos/id/22/400/400" },
             { id:4, name:"空气净化器", category:"净水净化", price_dealer:799, price_customer:1299, activity:"滤芯买一赠一", image:"https://picsum.photos/id/23/400/400" },
             { id:5, name:"破壁机", category:"厨房电器", price_dealer:399, price_customer:699, activity:"赠研磨杯", image:"https://picsum.photos/id/24/400/400" },
-            { id:6, name:"智能电饭煲", category:"厨房电器", price_dealer:249, price_customer:399, activity:"4L大容量", image:"https://picsum.photos/id/25/400/400" }
+            { id:6, name:"智能电饭煲", category:"厨房电器", price_dealer:249, price_customer:399, activity:"4L大容量", image:"https://picsum.photos/id/25/400/400" },
+            { id:7, name:"健康臻选-养生壶", category:"健康臻选", price_dealer:159, price_customer:259, activity:"赠茶漏", image:"https://picsum.photos/id/26/400/400" },
+            { id:8, name:"潮流臻选-运动手环", category:"潮流臻选", price_dealer:189, price_customer:299, activity:"计步心率", image:"https://picsum.photos/id/27/400/400" },
+            { id:9, name:"居家臻选-乳胶枕", category:"居家臻选", price_dealer:129, price_customer:199, activity:"抗菌防螨", image:"https://picsum.photos/id/28/400/400" },
+            { id:10, name:"全系挂机-大1匹", category:"空调", price_dealer:1699, price_customer:2499, activity:"免费安装", image:"https://picsum.photos/id/29/400/400" }
         ];
-        // 所有分类（用于分类页面）
-        const allCategories = ["空调","冰箱","洗衣机","居家臻选","潮流臻选","健康臻选","净水净化","生活电器","全系挂机","全系柜机","特殊空调","厨房电器","健康产品","其它"];
-        
-        // 为商品自动关联分类（如果没有匹配则归类到“其它”）
-        function getProductCategory(product) {
-            // 简单映射，你可以手动修改每个商品的category字段
-            const map = {
-                "精品空调": "空调",
-                "十字对开门冰箱": "冰箱",
-                "滚筒洗衣机": "洗衣机",
-                "空气净化器": "净水净化",
-                "破壁机": "厨房电器",
-                "智能电饭煲": "厨房电器"
-            };
-            return map[product.name] || product.category || "其它";
-        }
-        // 为每个商品补充分类字段（实际你可以在productsData里直接写category）
-        productsData.forEach(p => {
-            if (!p.category) p.category = getProductCategory(p);
-        });
+
+        // 定义左侧分类列表（顺序和名称可自定义）
+        const categoryList = [
+            "空调", "冰箱", "洗衣机", "居家臻选", "潮流臻选", "健康臻选", "净水净化", "厨房电器", "生活电器", "其他"
+        ];
 
         // 获取角色
         function getRole() {
@@ -359,22 +364,21 @@
             return params.get('role') === 'dealer' ? 'dealer' : 'customer';
         }
         const currentRole = getRole();
-        
-        // 价格获取
+
         function getPrice(product) {
             return currentRole === 'dealer' ? product.price_dealer : product.price_customer;
         }
 
-        // 渲染首页商品列表（支持搜索筛选）
+        // 渲染首页商品（支持搜索）
         let currentSearchKeyword = '';
         function renderHome() {
-            const grid = document.getElementById('productGrid');
+            const container = document.getElementById('productGrid');
             let filtered = productsData.filter(p => p.name.includes(currentSearchKeyword) || (p.category && p.category.includes(currentSearchKeyword)));
             if (filtered.length === 0) {
-                grid.innerHTML = '<div class="empty-tip">暂无相关商品</div>';
+                container.innerHTML = '<div class="empty-tip">暂无相关商品</div>';
                 return;
             }
-            grid.innerHTML = '';
+            container.innerHTML = '';
             filtered.forEach(product => {
                 const price = getPrice(product);
                 const card = document.createElement('div');
@@ -388,35 +392,51 @@
                         ${product.activity ? `<div class="activity-badge">${escapeHtml(product.activity)}</div>` : ''}
                     </div>
                 `;
-                grid.appendChild(card);
+                container.appendChild(card);
             });
         }
 
-        // 渲染分类页面（图标网格）
-        function renderCategoryPage() {
-            const container = document.getElementById('categoryGrid');
-            container.innerHTML = '';
-            // 你可以自定义每个分类的图标emoji
-            const iconMap = {
-                "空调":"❄️","冰箱":"🧊","洗衣机":"🧺","居家臻选":"🏠","潮流臻选":"👕","健康臻选":"❤️",
-                "净水净化":"💧","生活电器":"⚡","全系挂机":"🌀","全系柜机":"📦","特殊空调":"🔧",
-                "厨房电器":"🍳","健康产品":"🍎","其它":"📌"
-            };
-            allCategories.forEach(cat => {
+        // 分类页面：渲染左侧菜单
+        let currentCategory = '空调';
+        function renderCategorySidebar() {
+            const sidebar = document.getElementById('categorySidebar');
+            sidebar.innerHTML = '';
+            categoryList.forEach(cat => {
                 const item = document.createElement('div');
-                item.className = 'category-item';
+                item.className = 'category-item' + (cat === currentCategory ? ' active' : '');
+                item.innerText = cat;
                 item.onclick = () => {
-                    // 点击分类后切换到首页并筛选该分类
-                    switchPage('home');
-                    currentSearchKeyword = cat;
-                    document.getElementById('searchInput').value = cat;
-                    renderHome();
+                    currentCategory = cat;
+                    renderCategorySidebar();
+                    renderCategoryProducts();
                 };
-                item.innerHTML = `
-                    <div class="category-icon">${iconMap[cat] || '📁'}</div>
-                    <div class="category-name">${cat}</div>
+                sidebar.appendChild(item);
+            });
+        }
+
+        // 分类页面：渲染右侧商品
+        function renderCategoryProducts() {
+            const container = document.getElementById('categoryProducts');
+            const filtered = productsData.filter(p => p.category === currentCategory);
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="empty-tip">暂无商品</div>';
+                return;
+            }
+            container.innerHTML = '';
+            filtered.forEach(product => {
+                const price = getPrice(product);
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.onclick = () => openDetail(product);
+                card.innerHTML = `
+                    <img class="card-img" src="${product.image || 'https://picsum.photos/200/200'}" loading="lazy">
+                    <div class="card-info">
+                        <div class="product-name">${escapeHtml(product.name)}</div>
+                        <div class="price">¥${price}</div>
+                        ${product.activity ? `<div class="activity-badge">${escapeHtml(product.activity)}</div>` : ''}
+                    </div>
                 `;
-                container.appendChild(item);
+                container.appendChild(card);
             });
         }
 
@@ -436,26 +456,40 @@
             document.body.style.overflow = '';
         }
 
-        // 页面切换（底部导航）
+        // 页面切换
         function switchPage(pageId) {
+            // 控制页面显示
             document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
             document.getElementById(`${pageId}Page`).classList.add('active');
             document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
             document.querySelector(`.nav-item[data-page="${pageId}"]`).classList.add('active');
+            
+            // 控制顶部搜索栏显示/隐藏（仅首页显示）
+            const searchBar = document.getElementById('searchBar');
+            if (pageId === 'home') {
+                searchBar.style.display = 'block';
+            } else {
+                searchBar.style.display = 'none';
+            }
+            
+            // 如果切换到分类页，重新渲染侧边栏和商品
+            if (pageId === 'category') {
+                renderCategorySidebar();
+                renderCategoryProducts();
+            }
         }
 
-        // 辅助函数
         function escapeHtml(str) {
-            if(!str) return '';
+            if (!str) return '';
             return str.replace(/[&<>]/g, function(m) {
-                if(m === '&') return '&amp;';
-                if(m === '<') return '&lt;';
-                if(m === '>') return '&gt;';
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
                 return m;
             });
         }
 
-        // 初始化页面提示角色
+        // 顶部角色提示
         function initRoleHint() {
             const hint = document.createElement('div');
             hint.style.position = 'fixed';
@@ -471,32 +505,31 @@
             document.body.appendChild(hint);
         }
 
-        // 事件绑定
+        // 搜索输入监听
         document.getElementById('searchInput').addEventListener('input', (e) => {
             currentSearchKeyword = e.target.value;
             if (document.querySelector('#homePage.active')) {
                 renderHome();
             }
         });
-        document.getElementById('closeModalBtn').addEventListener('click', closeModal);
-        document.getElementById('detailModal').addEventListener('click', (e) => {
-            if(e.target === document.getElementById('detailModal')) closeModal();
-        });
+
+        // 底部导航点击
         document.querySelectorAll('.nav-item').forEach(btn => {
             btn.addEventListener('click', () => {
-                const page = btn.dataset.page;
-                switchPage(page);
-                if (page === 'home') renderHome();
-                if (page === 'category') renderCategoryPage();
+                switchPage(btn.dataset.page);
             });
         });
 
-        // 启动
+        // 弹窗关闭
+        document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+        document.getElementById('detailModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('detailModal')) closeModal();
+        });
+
+        // 初始化
         renderHome();
-        renderCategoryPage();
         initRoleHint();
-        // 默认首页激活
-        switchPage('home');
+        switchPage('home');  // 默认首页
     </script>
 </body>
 </html>
