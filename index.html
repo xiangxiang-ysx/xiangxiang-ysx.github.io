@@ -3,46 +3,63 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
-    <title>商品目录</title>
+    <title>品牌商城</title>
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
         }
 
         body {
             font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            background: #f5f5f5;
-            padding: 16px 12px 40px;
+            background: #f8f8f8;
+            padding-bottom: 70px; /* 为底部tab留出空间 */
         }
 
-        /* 分类筛选栏 */
-        .category-bar {
+        /* 顶部搜索栏 */
+        .search-bar {
             background: white;
+            padding: 12px 16px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+        }
+        .search-input {
+            background: #f2f2f2;
             border-radius: 30px;
-            padding: 6px 12px;
+            padding: 10px 16px;
             display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 20px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        }
-        .category-btn {
-            padding: 8px 18px;
-            border-radius: 40px;
-            background: #f0f0f0;
+            align-items: center;
+            gap: 8px;
+            color: #999;
             font-size: 14px;
-            font-weight: 500;
-            color: #333;
-            cursor: pointer;
-            transition: all 0.2s;
-            border: none;
-            white-space: nowrap;
         }
-        .category-btn.active {
-            background: #0077cc;
-            color: white;
+        .search-input span {
+            color: #666;
+        }
+        .search-input input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            outline: none;
+            font-size: 14px;
+        }
+
+        /* 页面容器 */
+        .page {
+            display: none;
+            padding: 16px;
+            animation: fadeIn 0.2s;
+        }
+        .page.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px);}
+            to { opacity: 1; transform: translateY(0);}
         }
 
         /* 商品卡片网格 (两列) */
@@ -57,7 +74,7 @@
             overflow: hidden;
             box-shadow: 0 2px 8px rgba(0,0,0,0.08);
             cursor: pointer;
-            transition: transform 0.15s, box-shadow 0.2s;
+            transition: transform 0.15s;
         }
         .product-card:active {
             transform: scale(0.97);
@@ -73,7 +90,7 @@
         }
         .product-name {
             font-weight: 600;
-            font-size: 15px;
+            font-size: 14px;
             line-height: 1.3;
             margin-bottom: 6px;
             display: -webkit-box;
@@ -82,13 +99,13 @@
             overflow: hidden;
         }
         .price {
-            font-size: 18px;
+            font-size: 16px;
             font-weight: 700;
             color: #e4393c;
             margin: 6px 0 4px;
         }
         .activity-badge {
-            font-size: 12px;
+            font-size: 11px;
             background: #fff0e0;
             color: #e67e22;
             padding: 4px 8px;
@@ -101,7 +118,79 @@
             text-overflow: ellipsis;
         }
 
-        /* 详情弹窗 (模态框) */
+        /* 商品分类页面 - 网格图标 */
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px 12px;
+            margin-top: 8px;
+        }
+        .category-item {
+            text-align: center;
+            cursor: pointer;
+        }
+        .category-icon {
+            background: white;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .category-name {
+            font-size: 12px;
+            color: #333;
+        }
+
+        /* 购物车/我的静态页 */
+        .placeholder-page {
+            text-align: center;
+            padding: 80px 20px;
+            color: #999;
+        }
+        .placeholder-page .icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+
+        /* 底部导航栏 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 8px 16px 12px;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+            border-top: 0.5px solid #eee;
+            z-index: 20;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            color: #999;
+            cursor: pointer;
+            transition: color 0.1s;
+        }
+        .nav-item.active {
+            color: #0077cc;
+            font-weight: 500;
+        }
+        .nav-icon {
+            font-size: 22px;
+        }
+
+        /* 详情弹窗 */
         .modal {
             display: none;
             position: fixed;
@@ -113,7 +202,6 @@
             z-index: 1000;
             justify-content: center;
             align-items: center;
-            backdrop-filter: blur(4px);
         }
         .modal-content {
             background: white;
@@ -122,34 +210,21 @@
             border-radius: 28px;
             overflow-y: auto;
             max-height: 85%;
-            animation: fadeInUp 0.2s ease;
-        }
-        @keyframes fadeInUp {
-            from {
-                opacity: 0;
-                transform: translateY(20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
         }
         .modal-img {
             width: 100%;
             aspect-ratio: 1 / 1;
             object-fit: cover;
-            background: #ddd;
         }
         .modal-detail {
             padding: 20px;
         }
         .modal-name {
-            font-size: 22px;
+            font-size: 20px;
             font-weight: 700;
-            margin-bottom: 12px;
         }
         .modal-price {
-            font-size: 26px;
+            font-size: 24px;
             font-weight: 800;
             color: #e4393c;
             margin: 8px 0;
@@ -158,184 +233,145 @@
             background: #fef3e8;
             padding: 12px;
             border-radius: 16px;
-            margin: 16px 0;
-            font-size: 14px;
-            color: #b85c00;
-        }
-        .modal-desc, .modal-spec {
-            font-size: 14px;
-            color: #555;
-            margin: 8px 0;
-            line-height: 1.45;
+            margin: 12px 0;
         }
         .close-modal {
-            display: block;
             background: #f2f2f2;
             text-align: center;
-            padding: 14px;
+            padding: 12px;
             border-radius: 40px;
-            margin-top: 24px;
-            font-weight: 500;
+            margin-top: 20px;
             cursor: pointer;
         }
         .empty-tip {
             text-align: center;
-            padding: 60px 20px;
+            padding: 40px;
             color: #999;
-            font-size: 16px;
-        }
-        footer {
-            margin-top: 24px;
-            text-align: center;
-            font-size: 12px;
-            color: #aaa;
         }
     </style>
 </head>
 <body>
 
-    <!-- 分类筛选栏 -->
-    <div class="category-bar" id="categoryBar">
-        <button class="category-btn active" data-cat="all">全部</button>
-        <!-- 动态从商品数据中提取分类 -->
+    <!-- 顶部搜索栏（所有页面共用，但只对首页生效） -->
+    <div class="search-bar">
+        <div class="search-input">
+            <span>🔍</span>
+            <input type="text" id="searchInput" placeholder="搜索商品...">
+        </div>
     </div>
 
-    <!-- 商品卡片网格 -->
-    <div class="product-grid" id="productGrid"></div>
+    <!-- 首页 -->
+    <div id="homePage" class="page active">
+        <div id="productGrid" class="product-grid"></div>
+    </div>
 
-    <!-- 详情模态框 -->
+    <!-- 商品分类页 -->
+    <div id="categoryPage" class="page">
+        <div class="category-grid" id="categoryGrid"></div>
+    </div>
+
+    <!-- 购物车页（静态提醒） -->
+    <div id="cartPage" class="page">
+        <div class="placeholder-page">
+            <div class="icon">🛒</div>
+            <div>购物车功能暂未开放</div>
+            <div style="font-size: 12px; margin-top: 8px;">如需下单请联系销售</div>
+        </div>
+    </div>
+
+    <!-- 我的页（静态提醒） -->
+    <div id="profilePage" class="page">
+        <div class="placeholder-page">
+            <div class="icon">👤</div>
+            <div>个人中心暂未开放</div>
+            <div style="font-size: 12px; margin-top: 8px;">价格及活动请咨询经销商</div>
+        </div>
+    </div>
+
+    <!-- 底部导航栏 -->
+    <div class="bottom-nav">
+        <div class="nav-item active" data-page="home">
+            <div class="nav-icon">🏠</div>
+            <span>首页</span>
+        </div>
+        <div class="nav-item" data-page="category">
+            <div class="nav-icon">📂</div>
+            <span>商品分类</span>
+        </div>
+        <div class="nav-item" data-page="cart">
+            <div class="nav-icon">🛒</div>
+            <span>购物车</span>
+        </div>
+        <div class="nav-item" data-page="profile">
+            <div class="nav-icon">👤</div>
+            <span>我的</span>
+        </div>
+    </div>
+
+    <!-- 详情弹窗 -->
     <div class="modal" id="detailModal">
         <div class="modal-content">
-            <img class="modal-img" id="modalImg" alt="">
+            <img class="modal-img" id="modalImg">
             <div class="modal-detail">
                 <div class="modal-name" id="modalName"></div>
                 <div class="modal-price" id="modalPrice"></div>
                 <div class="modal-activity" id="modalActivity"></div>
                 <div class="modal-desc" id="modalDesc"></div>
-                <div class="modal-spec" id="modalSpec"></div>
                 <div class="close-modal" id="closeModalBtn">关闭</div>
             </div>
         </div>
     </div>
 
-    <footer>价格仅供参考，详情请咨询销售</footer>
-
     <script>
-        // ---------- 👇 你的商品数据（请替换成真实数据）----------
-        // 注意：price_dealer 为经销商价，price_customer 为客户价
-        // 分类建议使用 "分类" 字段，可自由增加字段（如规格、详细描述等）
+        // ---------- 商品数据（请替换成你自己的）----------
         const productsData = [
-            {
-                id: 1,
-                name: "智能商务手表",
-                category: "数码",
-                price_dealer: 1299,
-                price_customer: 1999,
-                activity: "买一送一 + 延保一年",
-                image: "https://picsum.photos/id/0/400/400",   // 示例图片，请替换为真实图片URL
-                description: "高清蓝宝石镜面，心率监测，续航7天。",
-                spec: "型号：S8 Pro / 表带：真皮"
-            },
-            {
-                id: 2,
-                name: "高端降噪耳机",
-                category: "数码",
-                price_dealer: 520,
-                price_customer: 899,
-                activity: "满2件减100",
-                image: "https://picsum.photos/id/1/400/400",
-                description: "主动降噪，40小时续航，蓝牙5.3。"
-            },
-            {
-                id: 3,
-                name: "家用净水器",
-                category: "家电",
-                price_dealer: 1680,
-                price_customer: 2599,
-                activity: "送滤芯套装",
-                image: "https://picsum.photos/id/2/400/400",
-                description: "五级过滤，直饮标准，无罐设计。"
-            },
-            {
-                id: 4,
-                name: "空气炸锅",
-                category: "家电",
-                price_dealer: 389,
-                price_customer: 599,
-                activity: "12期免息 + 食谱书",
-                image: "https://picsum.photos/id/3/400/400"
-            },
-            {
-                id: 5,
-                name: "男士休闲双肩包",
-                category: "箱包",
-                price_dealer: 230,
-                price_customer: 399,
-                activity: "第二件半价",
-                image: "https://picsum.photos/id/4/400/400"
-            },
-            {
-                id: 6,
-                name: "办公笔记本",
-                category: "文具",
-                price_dealer: 45,
-                price_customer: 89,
-                activity: "买3本送1本",
-                image: "https://picsum.photos/id/5/400/400"
-            }
+            { id:1, name:"精品空调 1.5匹", category:"空调", price_dealer:1899, price_customer:2699, activity:"以旧换新补300", image:"https://picsum.photos/id/20/400/400", description:"一级能效，静音变频", spec:"型号:KFR-35GW" },
+            { id:2, name:"十字对开门冰箱", category:"冰箱", price_dealer:3299, price_customer:4599, activity:"送10年保修", image:"https://picsum.photos/id/21/400/400", description:"大容量风冷无霜" },
+            { id:3, name:"滚筒洗衣机", category:"洗衣机", price_dealer:1890, price_customer:2799, activity:"以旧换新", image:"https://picsum.photos/id/22/400/400" },
+            { id:4, name:"空气净化器", category:"净水净化", price_dealer:799, price_customer:1299, activity:"滤芯买一赠一", image:"https://picsum.photos/id/23/400/400" },
+            { id:5, name:"破壁机", category:"厨房电器", price_dealer:399, price_customer:699, activity:"赠研磨杯", image:"https://picsum.photos/id/24/400/400" },
+            { id:6, name:"智能电饭煲", category:"厨房电器", price_dealer:249, price_customer:399, activity:"4L大容量", image:"https://picsum.photos/id/25/400/400" }
         ];
-        // ---------- 数据结束 ----------
+        // 所有分类（用于分类页面）
+        const allCategories = ["空调","冰箱","洗衣机","居家臻选","潮流臻选","健康臻选","净水净化","生活电器","全系挂机","全系柜机","特殊空调","厨房电器","健康产品","其它"];
+        
+        // 为商品自动关联分类（如果没有匹配则归类到“其它”）
+        function getProductCategory(product) {
+            // 简单映射，你可以手动修改每个商品的category字段
+            const map = {
+                "精品空调": "空调",
+                "十字对开门冰箱": "冰箱",
+                "滚筒洗衣机": "洗衣机",
+                "空气净化器": "净水净化",
+                "破壁机": "厨房电器",
+                "智能电饭煲": "厨房电器"
+            };
+            return map[product.name] || product.category || "其它";
+        }
+        // 为每个商品补充分类字段（实际你可以在productsData里直接写category）
+        productsData.forEach(p => {
+            if (!p.category) p.category = getProductCategory(p);
+        });
 
-        // 获取URL参数中的角色：?role=dealer 或 ?role=customer (默认为 customer)
+        // 获取角色
         function getRole() {
             const params = new URLSearchParams(window.location.search);
-            const role = params.get('role');
-            return (role === 'dealer') ? 'dealer' : 'customer';
+            return params.get('role') === 'dealer' ? 'dealer' : 'customer';
         }
-
-        const currentRole = getRole();   // 'dealer' 或 'customer'
-        let currentCategory = 'all';
-
-        // 提取所有分类（去重）
-        const allCategories = ['all', ...new Set(productsData.map(p => p.category))];
-
-        // 渲染分类按钮
-        function renderCategoryBar() {
-            const bar = document.getElementById('categoryBar');
-            // 清空除了可能已存在的占位，但最好重新生成
-            bar.innerHTML = '';
-            allCategories.forEach(cat => {
-                const btn = document.createElement('button');
-                btn.className = 'category-btn' + (cat === currentCategory ? ' active' : '');
-                btn.textContent = cat === 'all' ? '全部' : cat;
-                btn.dataset.cat = cat;
-                btn.addEventListener('click', () => {
-                    currentCategory = cat;
-                    renderCategoryBar();      // 刷新按钮样式
-                    renderProductGrid();       // 刷新商品列表
-                });
-                bar.appendChild(btn);
-            });
-        }
-
-        // 获取角色对应的价格
+        const currentRole = getRole();
+        
+        // 价格获取
         function getPrice(product) {
-            if (currentRole === 'dealer') {
-                return product.price_dealer;
-            } else {
-                return product.price_customer;
-            }
+            return currentRole === 'dealer' ? product.price_dealer : product.price_customer;
         }
 
-        // 渲染商品卡片列表
-        function renderProductGrid() {
+        // 渲染首页商品列表（支持搜索筛选）
+        let currentSearchKeyword = '';
+        function renderHome() {
             const grid = document.getElementById('productGrid');
-            let filtered = productsData;
-            if (currentCategory !== 'all') {
-                filtered = productsData.filter(p => p.category === currentCategory);
-            }
+            let filtered = productsData.filter(p => p.name.includes(currentSearchKeyword) || (p.category && p.category.includes(currentSearchKeyword)));
             if (filtered.length === 0) {
-                grid.innerHTML = '<div class="empty-tip">暂无商品</div>';
+                grid.innerHTML = '<div class="empty-tip">暂无相关商品</div>';
                 return;
             }
             grid.innerHTML = '';
@@ -343,80 +379,124 @@
                 const price = getPrice(product);
                 const card = document.createElement('div');
                 card.className = 'product-card';
-                // 点击打开详情
-                card.addEventListener('click', () => openDetail(product));
+                card.onclick = () => openDetail(product);
                 card.innerHTML = `
-                    <img class="card-img" src="${product.image || 'https://picsum.photos/200/200?grayscale'}" alt="${product.name}" loading="lazy">
+                    <img class="card-img" src="${product.image || 'https://picsum.photos/200/200'}" loading="lazy">
                     <div class="card-info">
                         <div class="product-name">${escapeHtml(product.name)}</div>
                         <div class="price">¥${price}</div>
-                        ${product.activity ? `<div class="activity-badge">🔥 ${escapeHtml(product.activity)}</div>` : ''}
+                        ${product.activity ? `<div class="activity-badge">${escapeHtml(product.activity)}</div>` : ''}
                     </div>
                 `;
                 grid.appendChild(card);
             });
         }
 
-        // 弹窗详情
+        // 渲染分类页面（图标网格）
+        function renderCategoryPage() {
+            const container = document.getElementById('categoryGrid');
+            container.innerHTML = '';
+            // 你可以自定义每个分类的图标emoji
+            const iconMap = {
+                "空调":"❄️","冰箱":"🧊","洗衣机":"🧺","居家臻选":"🏠","潮流臻选":"👕","健康臻选":"❤️",
+                "净水净化":"💧","生活电器":"⚡","全系挂机":"🌀","全系柜机":"📦","特殊空调":"🔧",
+                "厨房电器":"🍳","健康产品":"🍎","其它":"📌"
+            };
+            allCategories.forEach(cat => {
+                const item = document.createElement('div');
+                item.className = 'category-item';
+                item.onclick = () => {
+                    // 点击分类后切换到首页并筛选该分类
+                    switchPage('home');
+                    currentSearchKeyword = cat;
+                    document.getElementById('searchInput').value = cat;
+                    renderHome();
+                };
+                item.innerHTML = `
+                    <div class="category-icon">${iconMap[cat] || '📁'}</div>
+                    <div class="category-name">${cat}</div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        // 详情弹窗
         function openDetail(product) {
             const price = getPrice(product);
-            document.getElementById('modalImg').src = product.image || 'https://picsum.photos/400/400?grayscale';
+            document.getElementById('modalImg').src = product.image || 'https://picsum.photos/400/400';
             document.getElementById('modalName').innerText = product.name;
             document.getElementById('modalPrice').innerHTML = `¥${price}`;
             document.getElementById('modalActivity').innerHTML = product.activity ? `🎉 ${product.activity}` : '暂无活动';
-            document.getElementById('modalDesc').innerHTML = product.description ? `📦 商品描述：${escapeHtml(product.description)}` : '';
-            document.getElementById('modalSpec').innerHTML = product.spec ? `⚙️ 规格参数：${escapeHtml(product.spec)}` : '';
-            const modal = document.getElementById('detailModal');
-            modal.style.display = 'flex';
-            // 禁止背景滚动
+            document.getElementById('modalDesc').innerHTML = product.description ? `📦 ${product.description}` : '';
+            document.getElementById('detailModal').style.display = 'flex';
             document.body.style.overflow = 'hidden';
         }
-
         function closeModal() {
-            const modal = document.getElementById('detailModal');
-            modal.style.display = 'none';
+            document.getElementById('detailModal').style.display = 'none';
             document.body.style.overflow = '';
         }
 
-        // 简单防XSS
+        // 页面切换（底部导航）
+        function switchPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            document.getElementById(`${pageId}Page`).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            document.querySelector(`.nav-item[data-page="${pageId}"]`).classList.add('active');
+        }
+
+        // 辅助函数
         function escapeHtml(str) {
-            if (!str) return '';
+            if(!str) return '';
             return str.replace(/[&<>]/g, function(m) {
-                if (m === '&') return '&amp;';
-                if (m === '<') return '&lt;';
-                if (m === '>') return '&gt;';
+                if(m === '&') return '&amp;';
+                if(m === '<') return '&lt;';
+                if(m === '>') return '&gt;';
                 return m;
-            }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
-                return c;
             });
         }
 
-        // 页面初始化
-        function init() {
-            renderCategoryBar();
-            renderProductGrid();
-            // 模态框关闭事件
-            const modal = document.getElementById('detailModal');
-            const closeBtn = document.getElementById('closeModalBtn');
-            closeBtn.addEventListener('click', closeModal);
-            modal.addEventListener('click', (e) => {
-                if (e.target === modal) closeModal();
-            });
-            // 提示角色（调试用，可删除）
-            console.log(`当前角色：${currentRole === 'dealer' ? '经销商' : '客户'}，显示对应价格`);
-            // 可选：在页面顶部加个提示条（非必须）
-            const roleHint = document.createElement('div');
-            roleHint.style.fontSize = '12px';
-            roleHint.style.background = '#eef2f5';
-            roleHint.style.padding = '6px 12px';
-            roleHint.style.borderRadius = '20px';
-            roleHint.style.marginBottom = '12px';
-            roleHint.style.textAlign = 'center';
-            roleHint.innerText = currentRole === 'dealer' ? '💰 经销商专享价' : '🛒 客户零售价';
-            document.body.insertBefore(roleHint, document.body.firstChild);
+        // 初始化页面提示角色
+        function initRoleHint() {
+            const hint = document.createElement('div');
+            hint.style.position = 'fixed';
+            hint.style.bottom = '70px';
+            hint.style.left = '12px';
+            hint.style.background = 'rgba(0,0,0,0.6)';
+            hint.style.color = 'white';
+            hint.style.padding = '4px 12px';
+            hint.style.borderRadius = '20px';
+            hint.style.fontSize = '11px';
+            hint.style.zIndex = '30';
+            hint.innerText = currentRole === 'dealer' ? '经销商专享价' : '客户零售价';
+            document.body.appendChild(hint);
         }
 
-        init();
+        // 事件绑定
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            currentSearchKeyword = e.target.value;
+            if (document.querySelector('#homePage.active')) {
+                renderHome();
+            }
+        });
+        document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+        document.getElementById('detailModal').addEventListener('click', (e) => {
+            if(e.target === document.getElementById('detailModal')) closeModal();
+        });
+        document.querySelectorAll('.nav-item').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const page = btn.dataset.page;
+                switchPage(page);
+                if (page === 'home') renderHome();
+                if (page === 'category') renderCategoryPage();
+            });
+        });
+
+        // 启动
+        renderHome();
+        renderCategoryPage();
+        initRoleHint();
+        // 默认首页激活
+        switchPage('home');
     </script>
 </body>
 </html>
