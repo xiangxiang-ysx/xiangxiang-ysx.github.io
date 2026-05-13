@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>商品目录</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #f5f5f5;
+            padding: 16px 12px 40px;
+        }
+
+        /* 分类筛选栏 */
+        .category-bar {
+            background: white;
+            border-radius: 30px;
+            padding: 6px 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .category-btn {
+            padding: 8px 18px;
+            border-radius: 40px;
+            background: #f0f0f0;
+            font-size: 14px;
+            font-weight: 500;
+            color: #333;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            white-space: nowrap;
+        }
+        .category-btn.active {
+            background: #0077cc;
+            color: white;
+        }
+
+        /* 商品卡片网格 (两列) */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+        .product-card {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.2s;
+        }
+        .product-card:active {
+            transform: scale(0.97);
+        }
+        .card-img {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+            background: #eee;
+        }
+        .card-info {
+            padding: 10px 10px 14px;
+        }
+        .product-name {
+            font-weight: 600;
+            font-size: 15px;
+            line-height: 1.3;
+            margin-bottom: 6px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .price {
+            font-size: 18px;
+            font-weight: 700;
+            color: #e4393c;
+            margin: 6px 0 4px;
+        }
+        .activity-badge {
+            font-size: 12px;
+            background: #fff0e0;
+            color: #e67e22;
+            padding: 4px 8px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 6px;
+            max-width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* 详情弹窗 (模态框) */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.75);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(4px);
+        }
+        .modal-content {
+            background: white;
+            width: 90%;
+            max-width: 400px;
+            border-radius: 28px;
+            overflow-y: auto;
+            max-height: 85%;
+            animation: fadeInUp 0.2s ease;
+        }
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .modal-img {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+            background: #ddd;
+        }
+        .modal-detail {
+            padding: 20px;
+        }
+        .modal-name {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+        .modal-price {
+            font-size: 26px;
+            font-weight: 800;
+            color: #e4393c;
+            margin: 8px 0;
+        }
+        .modal-activity {
+            background: #fef3e8;
+            padding: 12px;
+            border-radius: 16px;
+            margin: 16px 0;
+            font-size: 14px;
+            color: #b85c00;
+        }
+        .modal-desc, .modal-spec {
+            font-size: 14px;
+            color: #555;
+            margin: 8px 0;
+            line-height: 1.45;
+        }
+        .close-modal {
+            display: block;
+            background: #f2f2f2;
+            text-align: center;
+            padding: 14px;
+            border-radius: 40px;
+            margin-top: 24px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .empty-tip {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+            font-size: 16px;
+        }
+        footer {
+            margin-top: 24px;
+            text-align: center;
+            font-size: 12px;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 分类筛选栏 -->
+    <div class="category-bar" id="categoryBar">
+        <button class="category-btn active" data-cat="all">全部</button>
+        <!-- 动态从商品数据中提取分类 -->
+    </div>
+
+    <!-- 商品卡片网格 -->
+    <div class="product-grid" id="productGrid"></div>
+
+    <!-- 详情模态框 -->
+    <div class="modal" id="detailModal">
+        <div class="modal-content">
+            <img class="modal-img" id="modalImg" alt="">
+            <div class="modal-detail">
+                <div class="modal-name" id="modalName"></div>
+                <div class="modal-price" id="modalPrice"></div>
+                <div class="modal-activity" id="modalActivity"></div>
+                <div class="modal-desc" id="modalDesc"></div>
+                <div class="modal-spec" id="modalSpec"></div>
+                <div class="close-modal" id="closeModalBtn">关闭</div>
+            </div>
+        </div>
+    </div>
+
+    <footer>价格仅供参考，详情请咨询销售</footer>
+
+    <script>
+        // ---------- 👇 你的商品数据（请替换成真实数据）----------
+        // 注意：price_dealer 为经销商价，price_customer 为客户价
+        // 分类建议使用 "分类" 字段，可自由增加字段（如规格、详细描述等）
+        const productsData = [
+            {
+                id: 1,
+                name: "智能商务手表",
+                category: "数码",
+                price_dealer: 1299,
+                price_customer: 1999,
+                activity: "买一送一 + 延保一年",
+                image: "https://picsum.photos/id/0/400/400",   // 示例图片，请替换为真实图片URL
+                description: "高清蓝宝石镜面，心率监测，续航7天。",
+                spec: "型号：S8 Pro / 表带：真皮"
+            },
+            {
+                id: 2,
+                name: "高端降噪耳机",
+                category: "数码",
+                price_dealer: 520,
+                price_customer: 899,
+                activity: "满2件减100",
+                image: "https://picsum.photos/id/1/400/400",
+                description: "主动降噪，40小时续航，蓝牙5.3。"
+            },
+            {
+                id: 3,
+                name: "家用净水器",
+                category: "家电",
+                price_dealer: 1680,
+                price_customer: 2599,
+                activity: "送滤芯套装",
+                image: "https://picsum.photos/id/2/400/400",
+                description: "五级过滤，直饮标准，无罐设计。"
+            },
+            {
+                id: 4,
+                name: "空气炸锅",
+                category: "家电",
+                price_dealer: 389,
+                price_customer: 599,
+                activity: "12期免息 + 食谱书",
+                image: "https://picsum.photos/id/3/400/400"
+            },
+            {
+                id: 5,
+                name: "男士休闲双肩包",
+                category: "箱包",
+                price_dealer: 230,
+                price_customer: 399,
+                activity: "第二件半价",
+                image: "https://picsum.photos/id/4/400/400"
+            },
+            {
+                id: 6,
+                name: "办公笔记本",
+                category: "文具",
+                price_dealer: 45,
+                price_customer: 89,
+                activity: "买3本送1本",
+                image: "https://picsum.photos/id/5/400/400"
+            }
+        ];
+        // ---------- 数据结束 ----------
+
+        // 获取URL参数中的角色：?role=dealer 或 ?role=customer (默认为 customer)
+        function getRole() {
+            const params = new URLSearchParams(window.location.search);
+            const role = params.get('role');
+            return (role === 'dealer') ? 'dealer' : 'customer';
+        }
+
+        const currentRole = getRole();   // 'dealer' 或 'customer'
+        let currentCategory = 'all';
+
+        // 提取所有分类（去重）
+        const allCategories = ['all', ...new Set(productsData.map(p => p.category))];
+
+        // 渲染分类按钮
+        function renderCategoryBar() {
+            const bar = document.getElementById('categoryBar');
+            // 清空除了可能已存在的占位，但最好重新生成
+            bar.innerHTML = '';
+            allCategories.forEach(cat => {
+                const btn = document.createElement('button');
+                btn.className = 'category-btn' + (cat === currentCategory ? ' active' : '');
+                btn.textContent = cat === 'all' ? '全部' : cat;
+                btn.dataset.cat = cat;
+                btn.addEventListener('click', () => {
+                    currentCategory = cat;
+                    renderCategoryBar();      // 刷新按钮样式
+                    renderProductGrid();       // 刷新商品列表
+                });
+                bar.appendChild(btn);
+            });
+        }
+
+        // 获取角色对应的价格
+        function getPrice(product) {
+            if (currentRole === 'dealer') {
+                return product.price_dealer;
+            } else {
+                return product.price_customer;
+            }
+        }
+
+        // 渲染商品卡片列表
+        function renderProductGrid() {
+            const grid = document.getElementById('productGrid');
+            let filtered = productsData;
+            if (currentCategory !== 'all') {
+                filtered = productsData.filter(p => p.category === currentCategory);
+            }
+            if (filtered.length === 0) {
+                grid.innerHTML = '<div class="empty-tip">暂无商品</div>';
+                return;
+            }
+            grid.innerHTML = '';
+            filtered.forEach(product => {
+                const price = getPrice(product);
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                // 点击打开详情
+                card.addEventListener('click', () => openDetail(product));
+                card.innerHTML = `
+                    <img class="card-img" src="${product.image || 'https://picsum.photos/200/200?grayscale'}" alt="${product.name}" loading="lazy">
+                    <div class="card-info">
+                        <div class="product-name">${escapeHtml(product.name)}</div>
+                        <div class="price">¥${price}</div>
+                        ${product.activity ? `<div class="activity-badge">🔥 ${escapeHtml(product.activity)}</div>` : ''}
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // 弹窗详情
+        function openDetail(product) {
+            const price = getPrice(product);
+            document.getElementById('modalImg').src = product.image || 'https://picsum.photos/400/400?grayscale';
+            document.getElementById('modalName').innerText = product.name;
+            document.getElementById('modalPrice').innerHTML = `¥${price}`;
+            document.getElementById('modalActivity').innerHTML = product.activity ? `🎉 ${product.activity}` : '暂无活动';
+            document.getElementById('modalDesc').innerHTML = product.description ? `📦 商品描述：${escapeHtml(product.description)}` : '';
+            document.getElementById('modalSpec').innerHTML = product.spec ? `⚙️ 规格参数：${escapeHtml(product.spec)}` : '';
+            const modal = document.getElementById('detailModal');
+            modal.style.display = 'flex';
+            // 禁止背景滚动
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('detailModal');
+            modal.style.display = 'none';
+            document.body.style.overflow = '';
+        }
+
+        // 简单防XSS
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+                return c;
+            });
+        }
+
+        // 页面初始化
+        function init() {
+            renderCategoryBar();
+            renderProductGrid();
+            // 模态框关闭事件
+            const modal = document.getElementById('detailModal');
+            const closeBtn = document.getElementById('closeModalBtn');
+            closeBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeModal();
+            });
+            // 提示角色（调试用，可删除）
+            console.log(`当前角色：${currentRole === 'dealer' ? '经销商' : '客户'}，显示对应价格`);
+            // 可选：在页面顶部加个提示条（非必须）
+            const roleHint = document.createElement('div');
+            roleHint.style.fontSize = '12px';
+            roleHint.style.background = '#eef2f5';
+            roleHint.style.padding = '6px 12px';
+            roleHint.style.borderRadius = '20px';
+            roleHint.style.marginBottom = '12px';
+            roleHint.style.textAlign = 'center';
+            roleHint.innerText = currentRole === 'dealer' ? '💰 经销商专享价' : '🛒 客户零售价';
+            document.body.insertBefore(roleHint, document.body.firstChild);
+        }
+
+        init();
+    </script>
+</body>
+</html>
